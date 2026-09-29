@@ -30,6 +30,10 @@ from analytics.negative_space.workflow_omissions import WorkflowOmissionsDetecto
 from analytics.peer_benchmark.cohorts import PeerBenchmarkEngine
 from analytics.graph.entity_graph import EntityGraphEngine
 from rules.detection.rules import RuleCatalogEngine
+from backend.ingestion.uploader import IngestionManager
+from ai.assistant.query_engine import SupervisoryQueryEngine
+from analytics.benchmark.evaluator import BenchmarkEvaluator
+from backend.security.auth import AuthManager
 
 app = FastAPI(
     title="SAT-SA (Supervisory Analytics Tool for SOC Assessment)",
@@ -53,9 +57,14 @@ evidence_eng = EvidenceFindingEngine()
 peer_eng = PeerBenchmarkEngine()
 graph_eng = EntityGraphEngine()
 rule_catalog = RuleCatalogEngine()
+ingestion_mgr = IngestionManager()
+assistant_eng = SupervisoryQueryEngine()
+benchmark_evaluator = BenchmarkEvaluator()
+auth_mgr = AuthManager()
 
 # In-memory storage for processed assessments
 ASSESSMENT_CACHE: Dict[str, Dict[str, Any]] = {}
+
 
 def process_entity_assessment(cse_id: str) -> Dict[str, Any]:
     """Runs the full analytical pipeline for a given CSE and caches results."""
@@ -425,6 +434,100 @@ def generate_supervisory_report(cse_id: str):
         "audit_trail_excerpt": audit_logger.get_logs()[:5]
     }
 
+@app.post("/api/auth/login")
+def login(
+    username: str = Body(..., embed=True),
+    password: str = Body(..., embed=True)
+):
+    session = auth_mgr.authenticate(username, password)
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid supervisory credentials")
+    audit_logger.log_action(
+        examiner_user=username,
+        action="USER_AUTHENTICATION_SUCCESS",
+        dataset_version="AIRGAP-AUTH-v1.4",
+        previous_state="ANONYMOUS",
+        new_state=session["role"]
+    )
+    return session
+
+@app.post("/api/auth/logout")
+def logout(token: str = Body(..., embed=True)):
+    auth_mgr.logout(token)
+    return {"status": "SUCCESS"}
+
+@app.get("/api/auth/me")
+def get_current_user(token: Optional[str] = Query(None)):
+    if not token:
+        return {"authenticated": False, "role": "GUEST"}
+    session = auth_mgr.validate_session(token)
+    if not session:
+        return {"authenticated": False, "role": "GUEST"}
+    return {"authenticated": True, "user": session}
+
+@app.post("/api/ingestion/upload")
+def upload_submission(
+    payload: Dict[str, Any] = Body(...),
+    filename: Optional[str] = Query("submission.json"),
+    cse_id: Optional[str] = Query("CSE-017"),
+    period: Optional[str] = Query("2026-Q2")
+):
+    import json
+    content_bytes = json.dumps(payload).encode("utf-8")
+    report, records = ingestion_mgr.process_submission_file(
+        filename=filename,
+        content_bytes=content_bytes,
+        cse_id=cse_id,
+        period=period
+    )
+    audit_logger.log_action(
+        examiner_user="LEAD_EXAMINER",
+        action=f"DATASET_INGESTION_{report.validation_status}",
+        dataset_version=f"{cse_id}-{period}-{report.submission_id}",
+        previous_state="STAGED",
+        new_state=report.validation_status
+    )
+    return {
+        "status": "SUCCESS",
+        "report": report.dict(),
+        "sample_preview_counts": {
+            "alerts": len(records.get("alerts", [])),
+            "cases": len(records.get("cases", [])),
+            "assets": len(records.get("assets", []))
+        }
+    }
+
+@app.get("/api/ingestion/history")
+def get_ingestion_history():
+    return [r.dict() for r in ingestion_mgr.history]
+
+@app.post("/api/assistant/query")
+def query_assistant(
+    query: str = Body(..., embed=True),
+    cse_id: str = Body("CSE-017", embed=True),
+    examiner_name: str = Body("NCIIPC_Senior_Examiner", embed=True)
+):
+    asm = ASSESSMENT_CACHE.get(cse_id) or process_entity_assessment(cse_id)
+    result = assistant_eng.answer_query(
+        query=query,
+        cse_id=cse_id,
+        entity_context=asm
+    )
+    audit_logger.log_action(
+        examiner_user=examiner_name,
+        action="LOCAL_AI_ASSISTANT_QUERY",
+        dataset_version=asm["submission_period"],
+        rule_or_model_version="Native-Grounding-v1.4",
+        previous_state="UNANSWERED",
+        new_state="ANSWERED_WITH_CITATIONS"
+    )
+    return result
+
+@app.get("/api/benchmark/run")
+def run_validation_benchmark():
+    report = benchmark_evaluator.run_benchmark()
+    return report.dict()
+
 @app.post("/api/demo/reset")
 def reset_demo():
     for cid in ingestion_gw.entities.keys():
@@ -434,3 +537,4 @@ def reset_demo():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)
+

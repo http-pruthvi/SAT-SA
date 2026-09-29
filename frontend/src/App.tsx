@@ -13,6 +13,8 @@ import { DispositionModal } from './components/DispositionModal';
 import { DemoRunner } from './components/DemoRunner';
 import { PresentationDeck } from './components/PresentationDeck';
 import { SupervisoryReportView } from './components/SupervisoryReportView';
+import { IngestionView } from './components/IngestionView';
+import { BenchmarkView } from './components/BenchmarkView';
 
 import { PortfolioEntitySummary, SupervisoryFinding, AuditLogItem } from './types';
 
@@ -217,6 +219,14 @@ export const App: React.FC = () => {
           <LocalAIStudio
             entity={currentEntity}
           />
+        )}
+
+        {activeTab === 'ingestion' && (
+          <IngestionView />
+        )}
+
+        {activeTab === 'benchmark' && (
+          <BenchmarkView />
         )}
 
         {activeTab === 'audit' && (

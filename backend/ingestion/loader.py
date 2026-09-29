@@ -55,7 +55,12 @@ class IngestionGateway:
                     }
                 ],
                 "alerts": [
-                    {"alert_id": "A-BNK-1001", "timestamp": "2026-05-02T08:55:00Z", "severity": "Critical", "category": "Privilege Escalation", "source": "Core Gateway WAF", "asset_id": "SWIFT-ALLIANCE-01", "status": "Closed", "disposition": "True Positive - Mitigated", "closure_timestamp": "2026-05-02T13:45:00Z", "closure_duration_minutes": 290.0}
+                    {"alert_id": "A-BNK-1001", "timestamp": "2026-05-02T08:55:00Z", "severity": "Critical", "category": "Privilege Escalation", "source": "Core Gateway WAF", "asset_id": "SWIFT-ALLIANCE-01", "status": "Closed", "disposition": "True Positive - Mitigated", "closure_timestamp": "2026-05-02T13:45:00Z", "closure_duration_minutes": 290.0},
+                    {"alert_id": "A-BNK-1002", "timestamp": "2026-05-04T10:15:00Z", "severity": "High", "category": "Authentication Anomaly", "source": "SWIFT Proxy Filter", "asset_id": "SWIFT-ALLIANCE-01", "status": "Closed", "disposition": "Benign", "closure_timestamp": "2026-05-04T12:00:00Z", "closure_duration_minutes": 105.0},
+                    {"alert_id": "A-BNK-1003", "timestamp": "2026-05-06T14:20:00Z", "severity": "Medium", "category": "Certificate Expiry Warning", "source": "TLS Monitor", "asset_id": "SWIFT-ALLIANCE-01", "status": "Closed", "disposition": "True Positive", "closure_timestamp": "2026-05-06T15:30:00Z", "closure_duration_minutes": 70.0},
+                    {"alert_id": "A-BNK-2001", "timestamp": "2026-05-03T11:00:00Z", "severity": "High", "category": "SQL Query Timeout / Lock", "source": "DB Audit Daemon", "asset_id": "CORE-LEDGER-DB-01", "status": "Closed", "disposition": "Performance Tuning", "closure_timestamp": "2026-05-03T13:00:00Z", "closure_duration_minutes": 120.0},
+                    {"alert_id": "A-BNK-2002", "timestamp": "2026-05-08T09:40:00Z", "severity": "Medium", "category": "Schema Change Event", "source": "DB Change Guard", "asset_id": "CORE-LEDGER-DB-01", "status": "Closed", "disposition": "Authorized Change", "closure_timestamp": "2026-05-08T11:10:00Z", "closure_duration_minutes": 90.0},
+                    {"alert_id": "A-BNK-2003", "timestamp": "2026-05-15T16:05:00Z", "severity": "High", "category": "Replication Lag Alert", "source": "High Availability Sentinel", "asset_id": "CORE-LEDGER-DB-01", "status": "Closed", "disposition": "Resolved", "closure_timestamp": "2026-05-15T18:00:00Z", "closure_duration_minutes": 115.0}
                 ]
             }
         }

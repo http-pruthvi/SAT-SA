@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Lock, Play, Presentation, FileText, RefreshCw, Cpu, Layers } from 'lucide-react';
+import { Shield, Lock, Play, Presentation, FileText, RefreshCw, Cpu, Layers, Database, Award } from 'lucide-react';
 
 interface HeaderProps {
   currentCseId: string;
@@ -164,9 +164,12 @@ export const Header: React.FC<HeaderProps> = ({
           { id: 'peer_benchmark', label: 'Peer Benchmarking', icon: Cpu },
           { id: 'evidence', label: 'Evidence & Graph Explorer', icon: Layers },
           { id: 'review_queue', label: 'Manual Review Queue', icon: FileText },
-          { id: 'local_ai', label: 'Local AI / NLP Studio', icon: Cpu },
+          { id: 'local_ai', label: 'Local AI Assistant', icon: Cpu },
+          { id: 'ingestion', label: 'Data Ingestion & DQ', icon: Database },
+          { id: 'benchmark', label: 'Validation Benchmark', icon: Award },
           { id: 'audit', label: 'Cryptographic Audit Trail', icon: Lock },
         ].map((tab) => {
+
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
