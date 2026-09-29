@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "NCIIPC-SAT-SA-Canonical-Schema",
+  "description": "Standardized canonical data model for periodic SOC submissions from Critical Sector Entities (CSEs)",
+  "type": "object",
+  "required": ["cse_id", "submission_period", "alerts", "cases", "assets"],
+  "properties": {
+    "cse_id": { "type": "string", "example": "CSE-017" },
+    "submission_period": { "type": "string", "example": "2026-Q2" },
+    "dataset_version": { "type": "string", "example": "v1.4" },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["alert_id", "timestamp", "severity", "category", "asset_id"],
+        "properties": {
+          "alert_id": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "severity": { "type": "string", "enum": ["Critical", "High", "Medium", "Low", "Informational"] },
+          "category": { "type": "string" },
+          "source": { "type": "string" },
+          "asset_id": { "type": "string" },
+          "status": { "type": "string" },
+          "disposition": { "type": "string" },
+          "closure_timestamp": { "type": "string" },
+          "closure_duration_minutes": { "type": "number" }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "open_timestamp", "priority", "status"],
+        "properties": {
+          "case_id": { "type": "string" },
+          "related_alerts": { "type": "array", "items": { "type": "string" } },
+          "open_timestamp": { "type": "string", "format": "date-time" },
+          "close_timestamp": { "type": "string" },
+          "priority": { "type": "string" },
+          "status": { "type": "string" },
+          "investigator": { "type": "string" },
+          "closure_duration_hours": { "type": "number" },
+          "investigations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["investigation_id", "investigator", "investigation_notes"],
+              "properties": {
+                "investigation_id": { "type": "string" },
+                "investigator": { "type": "string" },
+                "actions_performed": { "type": "array", "items": { "type": "string" } },
+                "findings": { "type": "string" },
+                "investigation_notes": { "type": "string" },
+                "evidence_count": { "type": "integer" },
+                "investigation_duration_minutes": { "type": "number" }
+              }
+            }
+          },
+          "escalations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["escalation_id", "escalation_type", "reason", "recipient_role"],
+              "properties": {
+                "escalation_id": { "type": "string" },
+                "escalation_type": { "type": "string" },
+                "timestamp": { "type": "string" },
+                "reason": { "type": "string" },
+                "recipient_role": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "name", "criticality", "monitoring_expectation"],
+        "properties": {
+          "asset_id": { "type": "string" },
+          "name": { "type": "string" },
+          "criticality": { "type": "string", "enum": ["Critical", "High", "Medium", "Low"] },
+          "environment": { "type": "string" },
+          "system_type": { "type": "string" },
+          "owner": { "type": "string" },
+          "monitoring_expectation": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  sat-sa-backend:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile.backend
+    container_name: sat_sa_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AIRGAP_MODE=TRUE
+      - ENVIRONMENT=PRODUCTION_OFFLINE
+    volumes:
+      - ./datasets:/app/datasets
+      - ./audit_data:/app/audit_data
+    networks:
+      - sat_sa_airgap_net
+
+  sat-sa-frontend:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile.frontend
+    container_name: sat_sa_frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - sat-sa-backend
+    networks:
+      - sat_sa_airgap_net
+
+networks:
+  sat_sa_airgap_net:
+    driver: bridge
+    internal: true # Air-gapped network: blocks outbound internet routing
