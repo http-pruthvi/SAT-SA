@@ -34,16 +34,21 @@ class UserRecord(BaseModel):
 DEFAULT_USERS: Dict[str, Dict[str, Any]] = {}
 
 def _hash_password(password: str, salt: str) -> str:
-    return hashlib.sha256(f"{salt}{password}".encode("utf-8")).hexdigest()
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 600_000).hex()
 
 def _init_default_users():
     users_meta = [
-        ("lead_examiner", "SentinelX@2026!", UserRole.LEAD_EXAMINER, "NCIIPC Lead Supervisory Examiner"),
-        ("analyst_01", "Analyst@2026!", UserRole.ANALYST, "NCIIPC Technical Analyst 01"),
-        ("auditor_01", "Auditor@2026!", UserRole.AUDITOR, "Supervisory Compliance Auditor"),
-        ("admin", "AdminRoot@2026!", UserRole.ADMIN, "System Administrator")
+        ("lead_examiner", UserRole.LEAD_EXAMINER, "NCIIPC Lead Supervisory Examiner"),
+        ("analyst_01", UserRole.ANALYST, "NCIIPC Technical Analyst 01"),
+        ("auditor_01", UserRole.AUDITOR, "Supervisory Compliance Auditor"),
+        ("admin", UserRole.ADMIN, "System Administrator")
     ]
-    for uname, pwd, role, fname in users_meta:
+    for uname, role, fname in users_meta:
+        env_name = f"SATSA_PASSWORD_{uname.upper()}"
+        pwd = os.environ.get(env_name)
+        if not pwd:
+            pwd = secrets.token_urlsafe(12)
+            print(f"[SAT-SA] {env_name} not set. One-time password for {uname}: {pwd}")
         salt = secrets.token_hex(16)
         DEFAULT_USERS[uname] = {
             "username": uname,
@@ -100,23 +105,10 @@ class AuthManager:
 
 def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
     """Dependency for securing FastAPI endpoints."""
-    # In air-gapped prototype mode, provide fallback to Lead Examiner if no token passed
-    if not authorization:
-        return {
-            "username": "lead_examiner",
-            "role": UserRole.LEAD_EXAMINER,
-            "full_name": "NCIIPC Lead Supervisory Examiner"
-        }
-    
-    token = authorization.replace("Bearer ", "").strip()
+    token = (authorization or "").replace("Bearer ", "").strip()
     session = AuthManager.validate_session(token)
     if not session:
-        # Fallback to default lead examiner in local dev
-        return {
-            "username": "lead_examiner",
-            "role": UserRole.LEAD_EXAMINER,
-            "full_name": "NCIIPC Lead Supervisory Examiner"
-        }
+        raise HTTPException(status_code=401, detail="Login required")
     return session
 
 def require_roles(allowed_roles: List[str]):

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Cpu, ShieldCheck, CheckCircle2, Lock, Terminal, Hash, Key, Send, HelpCircle, Sparkles, BookOpen } from 'lucide-react';
+import { apiFetch } from '../api';
 
 interface LocalAIStudioProps {
   entity: any;
@@ -37,7 +38,7 @@ export const LocalAIStudio: React.FC<LocalAIStudioProps> = ({ entity }) => {
     if (!queryText.trim() || isQuerying) return;
     setIsQuerying(true);
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/assistant/query', {
+      const res = await apiFetch('http://127.0.0.1:8000/api/assistant/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

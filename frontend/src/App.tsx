@@ -17,8 +17,8 @@ import { IngestionView } from './components/IngestionView';
 import { BenchmarkView } from './components/BenchmarkView';
 
 import { PortfolioEntitySummary, SupervisoryFinding, AuditLogItem } from './types';
+import { API_BASE, apiFetch } from './api';
 
-const API_BASE = 'http://127.0.0.1:8000/api';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>('portfolio');
@@ -40,7 +40,7 @@ export const App: React.FC = () => {
   // Fetch portfolio data
   const fetchPortfolio = async () => {
     try {
-      const res = await fetch(`${API_BASE}/portfolio`);
+      const res = await apiFetch(`${API_BASE}/portfolio`);
       if (res.ok) {
         const data = await res.json();
         setPortfolio(data.portfolio || []);
@@ -53,7 +53,7 @@ export const App: React.FC = () => {
   // Fetch current entity details
   const fetchEntity = async (cseId: string) => {
     try {
-      const res = await fetch(`${API_BASE}/entity/${cseId}`);
+      const res = await apiFetch(`${API_BASE}/entity/${cseId}`);
       if (res.ok) {
         const data = await res.json();
         setCurrentEntity(data);
@@ -66,7 +66,7 @@ export const App: React.FC = () => {
   // Fetch audit logs
   const fetchAuditLogs = async () => {
     try {
-      const res = await fetch(`${API_BASE}/audit-logs`);
+      const res = await apiFetch(`${API_BASE}/audit-logs`);
       if (res.ok) {
         const data = await res.json();
         setAuditLogs(data.logs || []);
@@ -113,7 +113,7 @@ export const App: React.FC = () => {
     overrideReason?: string
   ) => {
     try {
-      const res = await fetch(`${API_BASE}/disposition`, {
+      const res = await apiFetch(`${API_BASE}/disposition`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -136,7 +136,7 @@ export const App: React.FC = () => {
 
   const handleResetData = async () => {
     try {
-      await fetch(`${API_BASE}/demo/reset`, { method: 'POST' });
+      await apiFetch(`${API_BASE}/demo/reset`, { method: 'POST' });
       await fetchPortfolio();
       await fetchEntity(currentCseId);
       await fetchAuditLogs();

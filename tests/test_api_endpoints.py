@@ -21,10 +21,20 @@ Tests:
 - Negative space safety rule check
 """
 
+import os
+
+os.environ["SATSA_PASSWORD_LEAD_EXAMINER"] = "test-only-password"
+
 from fastapi.testclient import TestClient
 from backend.main import app
 
 client = TestClient(app)
+_login = client.post("/api/auth/login", json={"username": "lead_examiner", "password": "test-only-password"})
+client.headers["Authorization"] = f"Bearer {_login.json()['token']}"
+
+def test_api_requires_login():
+    assert TestClient(app).get("/api/portfolio").status_code == 401
+    assert TestClient(app).post("/api/demo/reset").status_code == 401
 
 def test_api_health():
     res = client.get("/api/health")
@@ -48,7 +58,7 @@ def test_api_auth_lifecycle():
     # 1. Login with valid lead examiner
     login_res = client.post("/api/auth/login", json={
         "username": "lead_examiner",
-        "password": "SentinelX@2026!"
+        "password": "test-only-password"
     })
     assert login_res.status_code == 200
     session = login_res.json()
