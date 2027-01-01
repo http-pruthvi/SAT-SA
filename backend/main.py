@@ -4,7 +4,8 @@ NCIIPC Supervisory Assessment of Critical Sector Entities
 Air-gapped, fully local processing with zero external dependencies.
 """
 
-from fastapi import FastAPI, HTTPException, Query, Body
+from fastapi import FastAPI, HTTPException, Query, Body, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Dict, Any, List, Optional
 import os
@@ -33,7 +34,7 @@ from rules.detection.rules import RuleCatalogEngine
 from backend.ingestion.uploader import IngestionManager
 from ai.assistant.query_engine import SupervisoryQueryEngine
 from analytics.benchmark.evaluator import BenchmarkEvaluator
-from backend.security.auth import AuthManager
+from backend.security.auth import AuthManager, UserRole
 
 app = FastAPI(
     title="SAT-SA (Supervisory Analytics Tool for SOC Assessment)",
@@ -41,9 +42,28 @@ app = FastAPI(
     version="1.4.2-airgap"
 )
 
+PUBLIC_PATHS = {"/api/health", "/api/auth/login"}
+# Calls that change state are limited to these roles
+WRITE_PATHS = {"/api/disposition", "/api/ingestion/upload", "/api/demo/reset"}
+WRITE_ROLES = {UserRole.ADMIN, UserRole.LEAD_EXAMINER}
+
+# Registered before CORS so that 401/403 responses still carry CORS headers
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    path = request.url.path.rstrip("/")
+    if request.method != "OPTIONS" and path.startswith("/api") and path not in PUBLIC_PATHS:
+        token = request.headers.get("authorization", "").replace("Bearer ", "").strip()
+        session = AuthManager.validate_session(token)
+        if not session:
+            return JSONResponse({"detail": "Login required"}, status_code=401)
+        if path in WRITE_PATHS and session["role"] not in WRITE_ROLES:
+            return JSONResponse({"detail": "Insufficient privileges"}, status_code=403)
+        request.state.user = session
+    return await call_next(request)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=os.environ.get("SATSA_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000").split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -319,6 +339,7 @@ def get_review_queue(cse_id: Optional[str] = None):
 
 @app.post("/api/disposition")
 def submit_examiner_disposition(
+    request: Request,
     finding_id: str = Body(..., embed=True),
     decision: ExaminerDecision = Body(..., embed=True),
     disposition_notes: str = Body("", embed=True),
@@ -329,6 +350,7 @@ def submit_examiner_disposition(
     Records Human Examiner Decision (Human-in-the-Loop per Section 32)
     and immutably signs it into the cryptographic audit log.
     """
+    examiner_name = request.state.user["username"]
     target_finding = None
     target_cse = None
 

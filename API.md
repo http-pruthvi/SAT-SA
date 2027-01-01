@@ -65,7 +65,7 @@ Authenticates local credentials against salted SHA-256 hashes.
 ```json
 {
   "username": "lead_examiner",
-  "password": "SentinelX@2026!"
+  "password": "<value of SATSA_PASSWORD_LEAD_EXAMINER>"
 }
 ```
 Returns session token, role, and expiry timestamp.

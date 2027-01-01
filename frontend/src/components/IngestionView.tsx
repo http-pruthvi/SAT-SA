@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Upload, FileCheck, AlertTriangle, ShieldCheck, Database, CheckCircle, Info, RefreshCw } from 'lucide-react';
+import { apiFetch } from '../api';
 
 interface IngestionReport {
   submission_id: string;
@@ -32,7 +33,7 @@ export const IngestionView: React.FC = () => {
 
   const fetchHistory = async () => {
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/ingestion/history');
+      const res = await apiFetch('http://127.0.0.1:8000/api/ingestion/history');
       if (res.ok) {
         const data = await res.json();
         setHistory(data);
@@ -84,7 +85,7 @@ export const IngestionView: React.FC = () => {
     }
 
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/ingestion/upload?cse_id=${selectedEntity}&period=${submissionPeriod}&filename=${filename}`, {
+      const res = await apiFetch(`http://127.0.0.1:8000/api/ingestion/upload?cse_id=${selectedEntity}&period=${submissionPeriod}&filename=${filename}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

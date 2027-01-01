@@ -253,3 +253,10 @@ Accessible at `http://localhost:3000` with internal network isolation blocking a
    Interactive fullscreen deck matching Section 40.
 3. **Official Supervisory Report (`Header -> Report`)**:
    Generates a printable, legally defensible supervisory assessment dossier with evidence citations and lead examiner signature block.
+
+## Login
+
+Every `/api` route except `/api/health` and `/api/auth/login` needs `Authorization: Bearer <token>`.
+Set `SATSA_PASSWORD_LEAD_EXAMINER`, `SATSA_PASSWORD_ADMIN`, `SATSA_PASSWORD_ANALYST_01` and
+`SATSA_PASSWORD_AUDITOR_01`. Any that are unset get a random password, printed once at startup.
+Set `SATSA_CORS_ORIGINS` if the frontend is served from another address.

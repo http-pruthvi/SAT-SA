@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Award, CheckCircle2, TrendingUp, Cpu, RefreshCw, AlertCircle, ShieldCheck, Activity } from 'lucide-react';
+import { apiFetch } from '../api';
 
 interface BenchmarkScenario {
   scenario_id: string;
@@ -42,7 +43,7 @@ export const BenchmarkView: React.FC = () => {
     setIsRunning(true);
     setError(null);
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/benchmark/run');
+      const res = await apiFetch('http://127.0.0.1:8000/api/benchmark/run');
       if (!res.ok) {
         throw new Error(`Server returned ${res.status}`);
       }
